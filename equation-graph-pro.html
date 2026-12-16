@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Equation Graph Pro | رسم‌گر معادلات</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+  <style>
+    :root {
+      --bg:#0b1220; --panel:#121d30; --panel2:#0e192b; --border:#293a55;
+      --text:#edf3ff; --muted:#a9bad5; --accent:#4f8cff; --accent2:#7c5cff;
+      --good:#4ade80; --warn:#fbbf24; --bad:#fb7185;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; background:radial-gradient(ellipse at top,#172945 0,#0b1220 55%); color:var(--text); font-family:Tahoma,Arial,sans-serif; min-height:100vh }
+    header { text-align:center; padding:28px 14px 14px }
+    header h1 { font-size:clamp(25px,5vw,39px); margin:0 0 9px; letter-spacing:.2px }
+    header p { color:var(--muted); margin:0; line-height:1.9 }
+    .wrap { width:min(1120px,calc(100% - 22px)); margin:18px auto 34px }
+    .panel { background:rgba(18,29,48,.96); border:1px solid var(--border); border-radius:18px; padding:17px; box-shadow:0 16px 50px #0003 }
+    .section-title { font-size:15px; color:#dce8ff; margin:4px 0 9px; font-weight:bold }
+    textarea,input,select {
+      width:100%; background:#091323; color:var(--text); border:1px solid #354968;
+      border-radius:10px; padding:12px; font:15px Tahoma,Arial,sans-serif; outline:none
+    }
+    textarea { min-height:100px; resize:vertical; direction:ltr; text-align:left; line-height:1.8 }
+    input { direction:ltr; text-align:left }
+    textarea:focus,input:focus,select:focus { border-color:var(--accent); box-shadow:0 0 0 3px #4f8cff20 }
+    .hint { color:var(--muted); font-size:12px; line-height:1.9; margin:8px 1px 14px }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+    .field label { display:block; font-size:12px; color:var(--muted); margin:0 0 6px }
+    .buttons { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px }
+    button {
+      border:0; border-radius:10px; padding:11px 16px; background:var(--accent); color:white;
+      font: bold 14px Tahoma,Arial,sans-serif; cursor:pointer; transition:.15s
+    }
+    button:hover { filter:brightness(1.13); transform:translateY(-1px) }
+    button.secondary { background:#2b3d59; color:#e4edff }
+    button.purple { background:var(--accent2) }
+    button.ghost { background:#17263d; border:1px solid #354968; color:#d8e5fa }
+    #status { min-height:24px; padding:8px 2px 0; color:var(--warn); font-size:13px; line-height:1.8 }
+    #graph { width:100%; height:560px; background:white; border-radius:13px; overflow:hidden; margin-top:12px }
+    .bottom { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px }
+    .mini { background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:12px }
+    .mini h3 { font-size:13px; margin:0 0 8px; color:#dce8ff }
+    .mini p { font-size:12px; color:var(--muted); line-height:1.9; margin:0 }
+    .examples { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px }
+    .example { direction:ltr; background:#1b2b43; color:#bcd5ff; border:1px solid #354968; border-radius:8px; padding:7px 10px; font:12px monospace; cursor:pointer }
+    .example:hover { border-color:var(--accent) }
+    .chips { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 0 }
+    .chip { font-size:11px; color:#c9d8f0; border:1px solid #344965; padding:5px 8px; border-radius:20px }
+    footer { text-align:center; color:#8295b4; font-size:12px; padding:0 12px 25px; line-height:1.8 }
+    @media(max-width:700px) { .grid{grid-template-columns:repeat(2,minmax(0,1fr))} #graph{height:470px} .bottom{grid-template-columns:1fr} }
+    @media(max-width:390px) { .buttons button{flex:1 1 100%} }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Equation Graph <span style="color:#7eaaff">PRO</span></h1>
+  <p>رسم‌گر تعاملی توابع و معادلات ریاضی</p>
+</header>
+
+<div class="wrap">
+  <main class="panel">
+    <div class="section-title">۱) معادله‌ها را وارد کن</div>
+    <textarea id="equations" spellcheck="false" aria-label="معادلات">y = x^2
+y = 2*x + 1</textarea>
+    <div class="hint">
+      هر خط یک نمودار است. تابع‌ها را به شکل <bdi dir="ltr">y = f(x)</bdi> یا <bdi dir="ltr">f(x) = ...</bdi> بنویس.
+      معادلات ضمنی مثل <bdi dir="ltr">x^2 + y^2 = 25</bdi> هم پشتیبانی می‌شوند.
+      برای ضرب از <bdi dir="ltr">*</bdi> استفاده کن. توابع مثلثاتی بر حسب رادیان‌اند.
+    </div>
+
+    <div class="section-title">۲) محدوده نمایش نمودار</div>
+    <div class="grid">
+      <div class="field"><label for="xmin">حداقل x</label><input id="xmin" type="number" value="-10" step="any"></div>
+      <div class="field"><label for="xmax">حداکثر x</label><input id="xmax" type="number" value="10" step="any"></div>
+      <div class="field"><label for="ymin">حداقل y</label><input id="ymin" type="number" value="-10" step="any"></div>
+      <div class="field"><label for="ymax">حداکثر y</label><input id="ymax" type="number" value="10" step="any"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="draw">رسم نمودار</button>
+      <button class="secondary" id="clear">پاک‌کردن همه</button>
+      <button class="purple" id="reset">بازنشانی</button>
+      <button class="ghost" id="save">ذخیره تصویر PNG</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="graph" aria-label="نمودار معادلات"></div>
+
+    <div class="section-title" style="margin-top:20px">نمونه‌های آماده (برای واردکردن لمس کن)</div>
+    <div class="examples">
+      <button class="example" data-eq="y = x^2">y = x²</button>
+      <button class="example" data-eq="y = abs(x)">y = |x|</button>
+      <button class="example" data-eq="y = sqrt(x)">y = √x</button>
+      <button class="example" data-eq="y = 1/x">y = 1/x</button>
+      <button class="example" data-eq="y = sin(x)">y = sin(x)</button>
+      <button class="example" data-eq="y = cos(x)">y = cos(x)</button>
+      <button class="example" data-eq="y = floor(x)">y = [x]</button>
+      <button class="example" data-eq="x^2 + y^2 = 25">x² + y² = 25</button>
+      <button class="example" data-eq="y = x^3 - 3*x">y = x³ − 3x</button>
+      <button class="example" data-eq="y = exp(-x^2)">y = e^(-x²)</button>
+    </div>
+
+    <div class="bottom">
+      <section class="mini">
+        <h3>امکانات</h3>
+        <p>چند نمودار هم‌زمان، معادلات ضمنی دو متغیره، بزرگ‌نمایی و جابه‌جایی، تغییر بازه محورها، نمایش شبکه مختصات و خروجی PNG.</p>
+      </section>
+      <section class="mini">
+        <h3>راهنمای نوشتن</h3>
+        <p>توان: <bdi dir="ltr">x^2</bdi> | قدرمطلق: <bdi dir="ltr">abs(x)</bdi> | رادیکال: <bdi dir="ltr">sqrt(x)</bdi> | جزءصحیح: <bdi dir="ltr">floor(x)</bdi> | لگاریتم: <bdi dir="ltr">log(x)</bdi> | عدد نپر: <bdi dir="ltr">e</bdi></p>
+      </section>
+    </div>
+    <div class="chips">
+      <span class="chip">رسم چند تابع</span><span class="chip">معادلات ضمنی</span>
+      <span class="chip">زوم و حرکت</span><span class="chip">خروجی PNG</span>
+      <span class="chip">مناسب موبایل</span>
+    </div>
+  </main>
+</div>
+<footer>Equation Graph Pro · برای استفاده آموزشی · کتابخانه‌های Plotly و Math.js از CDN بارگذاری می‌شوند.</footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const COLORS = ["#2563eb","#e11d48","#059669","#9333ea","#d97706","#0891b2","#4f46e5","#be123c"];
+  let lastPlot = false;
+
+  function numeric(id) {
+    const n = Number($(id).value);
+    if (!Number.isFinite(n)) throw new Error("مقادیر بازه باید عدد معتبر باشند.");
+    return n;
+  }
+
+  function splitEquation(line) {
+    // جداکردن مساوی اصلی؛ مساوی‌های داخل عبارت‌های دیگر در نسخه فعلی پشتیبانی نمی‌شوند.
+    const index = line.indexOf("=");
+    if (index < 0) return {kind:"function", expression:line.trim(), label:"y = " + line.trim()};
+    if (line.indexOf("=", index + 1) >= 0) throw new Error("در هر خط فقط یک علامت مساوی بنویس.");
+    const left = line.slice(0,index).trim();
+    const right = line.slice(index+1).trim();
+    if (!left || !right) throw new Error("دو طرف علامت مساوی را کامل وارد کن.");
+    if (left.toLowerCase() === "y" || /^[a-zA-Z_]\w*\s*\(\s*x\s*\)$/.test(left)) {
+      return {kind:"function", expression:right, label:line};
+    }
+    return {kind:"implicit", left, right, label:line};
+  }
+
+  function makeFunctionTrace(item, xmin, xmax, color) {
+    const compiled = math.compile(item.expression);
+    const count = 1800, x = [], y = [];
+    for (let i=0;i<=count;i++) {
+      const xv = xmin + (xmax-xmin)*i/count;
+      let yv = null;
+      try {
+        const result = compiled.evaluate({x:xv});
+        if (typeof result === "number" && Number.isFinite(result) && Math.abs(result)<1e10) yv=result;
+      } catch (_) {}
+      x.push(xv); y.push(yv);
+    }
+    return {x,y,type:"scatter",mode:"lines",connectgaps:false,name:item.label,
+      line:{color,width:2.7},hovertemplate:"x = %{x:.4g}<br>y = %{y:.4g}<extra>"+item.label+"</extra>"};
+  }
+
+  function makeImplicitTrace(item, xmin, xmax, ymin, ymax, color) {
+    const left = math.compile(item.left), right = math.compile(item.right);
+    // Contour سطح صفرِ (طرف چپ - طرف راست) را نمایش می‌دهد.
+    const nx=180, ny=180, xs=[], ys=[], z=[];
+    for(let i=0;i<nx;i++) xs.push(xmin+(xmax-xmin)*i/(nx-1));
+    for(let j=0;j<ny;j++) ys.push(ymin+(ymax-ymin)*j/(ny-1));
+    for(let j=0;j<ny;j++) {
+      const row=[];
+      for(let i=0;i<nx;i++) {
+        try {
+          const v=left.evaluate({x:xs[i],y:ys[j]})-right.evaluate({x:xs[i],y:ys[j]});
+          row.push(typeof v==="number" && Number.isFinite(v) && Math.abs(v)<1e12 ? v : null);
+        } catch (_) { row.push(null); }
+      }
+      z.push(row);
+    }
+    return {x:xs,y:ys,z,type:"contour",name:item.label,showscale:false,
+      contours:{start:0,end:0,size:1,coloring:"lines",showlabels:false},
+      line:{color,width:2.7},hoverinfo:"skip",connectgaps:false};
+  }
+
+  function draw() {
+    const status=$("status");
+    status.textContent="";
+    try {
+      if (!window.Plotly || !window.math) throw new Error("کتابخانه‌ها بارگذاری نشده‌اند؛ اتصال اینترنت را بررسی کن.");
+      const xmin=numeric("xmin"), xmax=numeric("xmax"), ymin=numeric("ymin"), ymax=numeric("ymax");
+      if (!(xmin<xmax && ymin<ymax)) throw new Error("حداقل هر محور باید از حداکثر آن کوچک‌تر باشد.");
+      if (xmax-xmin>10000 || ymax-ymin>10000) throw new Error("بازه انتخابی بیش از حد بزرگ است.");
+      const lines=$("equations").value.split(/\n|;/).map(s=>s.trim()).filter(Boolean);
+      if (!lines.length) throw new Error("حداقل یک معادله وارد کن.");
+      if (lines.length>8) throw new Error("در هر بار حداکثر ۸ معادله رسم کن تا نمودار روان بماند.");
+
+      const parsed=lines.map(splitEquation);
+      const traces=parsed.map((item,i)=> item.kind==="function"
+        ? makeFunctionTrace(item,xmin,xmax,COLORS[i%COLORS.length])
+        : makeImplicitTrace(item,xmin,xmax,ymin,ymax,COLORS[i%COLORS.length]));
+
+      Plotly.newPlot("graph",traces,{
+        paper_bgcolor:"#ffffff",plot_bgcolor:"#ffffff",
+        margin:{l:58,r:22,t:24,b:52},
+        xaxis:{title:"x",range:[xmin,xmax],zeroline:true,zerolinewidth:2,zerolinecolor:"#64748b",gridcolor:"#e5e7eb",minor:{showgrid:true,gridcolor:"#f3f4f6"}},
+        yaxis:{title:"y",range:[ymin,ymax],zeroline:true,zerolinewidth:2,zerolinecolor:"#64748b",gridcolor:"#e5e7eb",scaleanchor:null},
+        legend:{orientation:"h",y:1.12,x:0},hovermode:"closest",
+        dragmode:"pan"
+      },{responsive:true,displaylogo:false,scrollZoom:true,toImageButtonOptions:{format:"png",filename:"equation-graph",height:900,width:1200,scale:2}});
+      lastPlot=true;
+      status.style.color="var(--good)";
+      status.textContent="نمودار با موفقیت رسم شد. برای بزرگ‌نمایی از چرخ ماوس یا دو انگشت استفاده کن.";
+    } catch(err) {
+      status.style.color="var(--warn)";
+      status.textContent=err.message || "در رسم نمودار خطایی رخ داد.";
+    }
+  }
+
+  $("draw").addEventListener("click",draw);
+  $("equations").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")draw();});
+  $("clear").addEventListener("click",()=>{$("equations").value="";$("status").textContent="معادله‌ها پاک شدند.";Plotly.purge("graph");lastPlot=false;});
+  $("reset").addEventListener("click",()=>{
+    $("equations").value="y = x^2\ny = 2*x + 1";
+    $("xmin").value=-10;$("xmax").value=10;$("ymin").value=-10;$("ymax").value=10;draw();
+  });
+  $("save").addEventListener("click",()=>{
+    if(!lastPlot){$("status").textContent="ابتدا یک نمودار رسم کن.";return;}
+    Plotly.downloadImage("graph",{format:"png",filename:"equation-graph",width:1400,height:900,scale:2});
+  });
+  document.querySelectorAll(".example").forEach(button=>{
+    button.addEventListener("click",()=>{
+      $("equations").value=button.dataset.eq;
+      if(button.dataset.eq.includes("x^2 + y^2")) {
+        $("xmin").value=-6;$("xmax").value=6;$("ymin").value=-6;$("ymax").value=6;
+      }
+      draw();
+    });
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
